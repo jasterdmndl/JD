@@ -232,7 +232,7 @@ export const journeyItems: JourneyItem[] = [
     title: 'BSU Web Systems Recognition',
     date: '2025',
     caption:
-      'Certificate of Recognition at Batangas State University for building and presenting a full-stack Pet Grooming Appointment & POS Management System.',
+      'Certificate of Recognition at Batangas State University for building and presenting a full-stack Water Refilling Station Management System.',
     imageUrl: '/journey/bsu-web-systems.jpg',
     objectFit: 'cover',
     objectPosition: 'center 28%',
