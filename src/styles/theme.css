@@ -570,7 +570,18 @@ button {
   object-position: center top;
   display: block;
   mix-blend-mode: multiply;
-  transition: filter 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 220ms ease, filter 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portrait-pose-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portrait-pose-layer.is-active {
+  opacity: 1;
 }
 
 [data-theme="light"] .portrait-img {
@@ -1894,6 +1905,101 @@ button {
 
   .dock-item.is-active .dock-label {
     display: inline;
+  }
+}
+
+/* ---------- 3D Tour Drone & Spotlight ---------- */
+
+.drone-overlay-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.drone-overlay-canvas.is-visible {
+  opacity: 1;
+}
+
+.tour-drone-spotlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 240px;
+  margin-left: -120px;
+  margin-top: -120px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 47;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(103, 232, 249, 0.18) 0%, rgba(52, 211, 153, 0.08) 40%, transparent 72%);
+  transition: opacity 260ms ease, width 280ms ease, height 280ms ease, margin 280ms ease;
+  will-change: transform;
+}
+
+[data-theme="light"] .tour-drone-spotlight {
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, rgba(47, 158, 91, 0.08) 42%, transparent 72%);
+}
+
+.tour-drone-spotlight.is-visible {
+  opacity: 1;
+}
+
+.tour-drone-spotlight.is-scanning {
+  width: 300px;
+  height: 300px;
+  margin-left: -150px;
+  margin-top: -150px;
+}
+
+.tour-hud-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Character Intervention ---------- */
+
+.character-intervention {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 49;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--bx, 50vw), var(--by, 50vh), 0) translate(-50%, -92%) scale(0.92);
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.character-intervention.is-visible {
+  opacity: 1;
+  transform: translate3d(var(--bx, 50vw), var(--by, 50vh), 0) translate(-50%, -100%) scale(1);
+}
+
+.character-bubble {
+  max-width: 240px;
+  padding: 8px 13px;
+  border-radius: 14px;
+  background-color: var(--glass-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .character-bubble {
+    max-width: 200px;
+    font-size: 12px;
+    padding: 7px 11px;
   }
 }
 

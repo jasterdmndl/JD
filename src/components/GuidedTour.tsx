@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';
 
 interface TourStep {
   id: string;
@@ -120,6 +120,9 @@ const TRAIL_DOTS = [
 ];
 
 interface GuidedTourProps {
+  use3DDrone?: boolean;
+  droneTargetRef?: MutableRefObject<{ x: number; y: number }>;
+  onSetDroneScanning?: (scanning: boolean) => void;
   onScrollToTarget: (selector: string, offset?: number) => void;
   onStop: () => void;
   onSetPortraitBloom: (bloom: boolean) => void;
@@ -139,6 +142,9 @@ function findVisibleTarget(selectors: string[]): HTMLElement | null {
 }
 
 export function GuidedTour({
+  use3DDrone = true,
+  droneTargetRef,
+  onSetDroneScanning,
   onScrollToTarget,
   onStop,
   onSetPortraitBloom,
@@ -150,14 +156,21 @@ export function GuidedTour({
   const [pointerVisible, setPointerVisible] = useState(false);
 
   const pointerRef = useRef<HTMLDivElement | null>(null);
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const use3DDroneRef = useRef(use3DDrone);
+  const droneTargetPropRef = useRef(droneTargetRef);
+  use3DDroneRef.current = use3DDrone;
+  droneTargetPropRef.current = droneTargetRef;
 
   const initialX = typeof window !== 'undefined' ? window.innerWidth * 0.5 : 300;
   const initialY = typeof window !== 'undefined' ? window.innerHeight * 0.35 : 220;
+  const startX = droneTargetRef?.current.x ?? initialX;
+  const startY = droneTargetRef?.current.y ?? initialY;
 
-  const targetPosRef = useRef({ x: initialX, y: initialY });
-  const headPosRef = useRef({ x: initialX, y: initialY });
-  const trailPosRef = useRef(TRAIL_DOTS.map(() => ({ x: initialX, y: initialY })));
+  const targetPosRef = useRef({ x: startX, y: startY });
+  const headPosRef = useRef({ x: startX, y: startY });
+  const trailPosRef = useRef(TRAIL_DOTS.map(() => ({ x: startX, y: startY })));
 
   const currentStep = TOUR_STEPS[stepIndex];
   const isLastStep = stepIndex === TOUR_STEPS.length - 1;
@@ -196,6 +209,14 @@ export function GuidedTour({
 
       if (pointerRef.current) {
         pointerRef.current.style.transform = `translate3d(${head.x}px, ${head.y}px, 0)`;
+      }
+
+      if (spotlightRef.current) {
+        spotlightRef.current.style.transform = `translate3d(${head.x}px, ${head.y}px, 0)`;
+      }
+
+      if (use3DDroneRef.current && droneTargetPropRef.current) {
+        droneTargetPropRef.current.current = { x: head.x, y: head.y };
       }
 
       const distToTarget = Math.hypot(target.x - head.x, target.y - head.y);
@@ -280,6 +301,13 @@ export function GuidedTour({
     };
   }, [currentStep.durationMs, isPaused, stepIndex]);
 
+  useEffect(() => {
+    onSetDroneScanning?.(isClicking);
+    return () => {
+      onSetDroneScanning?.(false);
+    };
+  }, [isClicking, onSetDroneScanning]);
+
   // Keep pointer target locked onto moving scroll positions
   useEffect(() => {
     const onSync = () => updatePointerTarget();
@@ -296,6 +324,20 @@ export function GuidedTour({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onStop();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setIsPaused(true);
+        setStepIndex((prev) => Math.min(TOUR_STEPS.length - 1, prev + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setIsPaused(true);
+        setStepIndex((prev) => Math.max(0, prev - 1));
+      } else if (e.key === ' ') {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag !== 'BUTTON' && tag !== 'A') {
+          e.preventDefault();
+          setIsPaused((prev) => !prev);
+        }
       }
     };
     const onUserScroll = () => {
@@ -326,44 +368,56 @@ export function GuidedTour({
 
   return createPortal(
     <>
-      {/* Cursor Trail Dots */}
-      {TRAIL_DOTS.map((dot, idx) => (
-        <span
-          key={idx}
-          ref={(node) => {
-            trailRefs.current[idx] = node;
-          }}
-          className="tour-trail-dot"
-          style={{ width: dot.size, height: dot.size }}
+      {use3DDrone ? (
+        <div
+          ref={spotlightRef}
+          className={`tour-drone-spotlight ${pointerVisible ? 'is-visible' : ''} ${
+            isClicking ? 'is-scanning' : ''
+          }`}
           aria-hidden="true"
         />
-      ))}
+      ) : (
+        <>
+          {/* Cursor Trail Dots (reduced-motion fallback) */}
+          {TRAIL_DOTS.map((dot, idx) => (
+            <span
+              key={idx}
+              ref={(node) => {
+                trailRefs.current[idx] = node;
+              }}
+              className="tour-trail-dot"
+              style={{ width: dot.size, height: dot.size }}
+              aria-hidden="true"
+            />
+          ))}
 
-      {/* Animated Minimalist Guide Pointer */}
-      <div
-        ref={pointerRef}
-        className={`tour-pointer ${pointerVisible ? 'is-visible' : ''} ${
-          isClicking ? 'is-clicking' : ''
-        }`}
-        aria-hidden="true"
-      >
-        <span className="tour-pointer-ring" />
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          className="tour-pointer-cursor"
-          fill="none"
-        >
-          <path
-            d="M4.5 3.5L19.5 11.2L12.6 13.4L10.1 20.2L4.5 3.5Z"
-            fill="currentColor"
-            stroke="var(--bg)"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
+          {/* Animated Minimalist Guide Pointer */}
+          <div
+            ref={pointerRef}
+            className={`tour-pointer ${pointerVisible ? 'is-visible' : ''} ${
+              isClicking ? 'is-clicking' : ''
+            }`}
+            aria-hidden="true"
+          >
+            <span className="tour-pointer-ring" />
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              className="tour-pointer-cursor"
+              fill="none"
+            >
+              <path
+                d="M4.5 3.5L19.5 11.2L12.6 13.4L10.1 20.2L4.5 3.5Z"
+                fill="currentColor"
+                stroke="var(--bg)"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+        </>
+      )}
 
       {/* Compact Floating Tour HUD */}
       <div className="tour-hud" role="region" aria-label="Guided portfolio tour">
@@ -375,6 +429,20 @@ export function GuidedTour({
           <span className="tour-hud-caption">{currentStep.caption}</span>
 
           <div className="tour-hud-actions">
+            <button
+              type="button"
+              className="tour-hud-btn"
+              onClick={() => {
+                setIsPaused(true);
+                setStepIndex((prev) => Math.max(0, prev - 1));
+              }}
+              disabled={stepIndex === 0}
+              aria-label="Previous tour step"
+              title="Previous step"
+            >
+              <ChevronLeft size={14} strokeWidth={2} />
+            </button>
+
             <button
               type="button"
               className="tour-hud-btn"
