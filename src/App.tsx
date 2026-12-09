@@ -14,6 +14,7 @@ import { GuidedTour } from './components/GuidedTour';
 import { CharacterIntervention } from './components/CharacterIntervention';
 import type { InterventionPhase } from './components/DroneOverlay';
 import { IntroLoader, shouldShowIntro } from './components/IntroLoader';
+import { CursorEffect } from './components/CursorEffect';
 
 const DroneOverlay = lazy(() => import('./components/DroneOverlay'));
 
@@ -822,6 +823,8 @@ export default function App() {
       {showIntro && (
         <IntroLoader onDockReveal={handleDockReveal} onDone={handleIntroDone} />
       )}
+
+      <CursorEffect enabled={!showIntro && !tourActive && !prefersReducedMotion} />
     </>
   );
 }
